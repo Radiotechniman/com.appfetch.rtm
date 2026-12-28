@@ -2,11 +2,11 @@
 
 const Homey = require('homey');
 
-class ObtainiumApp extends Homey.App {
+class AppFetchApp extends Homey.App {
   async onInit() {
-    this.log('Obtainium for Homey is initializing...');
+    this.log('AppFetch is initializing...');
     this.registerFlowCards();
-    this.log('Obtainium for Homey initialized.');
+    this.log('AppFetch initialized.');
   }
 
   registerFlowCards() {
@@ -96,4 +96,4 @@ class ObtainiumApp extends Homey.App {
   }
 }
 
-module.exports = ObtainiumApp;
+module.exports = AppFetchApp;

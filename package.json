@@ -1,5 +1,5 @@
 {
-  "name": "homey-obtainium",
+  "name": "homey-appfetch",
   "version": "1.0.0",
   "description": "Install and update Homey apps directly from GitHub on Homey Pro (2023/2026/Pro Mini) and Homey Self-Hosted Server.",
   "main": "app.js",
@@ -13,7 +13,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Radiotechniman/com.obtainium.rtm.git"
+    "url": "https://github.com/Radiotechniman/com.appfetch.rtm.git"
   },
   "dependencies": {
     "ssh2": "^1.16.0"

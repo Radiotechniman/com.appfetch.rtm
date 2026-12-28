@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Obtainium for Homey</title>
+  <title>AppFetch</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -693,10 +693,10 @@
   <script>
     (function () {
       const state = {
-        lang: localStorage.getItem('obtainium_lang') || (navigator.language || 'en').slice(0, 2).toLowerCase(),
+        lang: localStorage.getItem('appfetch_lang') || (navigator.language || 'en').slice(0, 2).toLowerCase(),
         translations: {},
         availableLanguages: ['en', 'nl'],
-        token: sessionStorage.getItem('obtainium_token') || '',
+        token: sessionStorage.getItem('appfetch_token') || '',
         authRequired: false,
         activeTab: 'installed',
         search: '',
@@ -763,7 +763,7 @@
         state.translations = data.translations || {};
         state.availableLanguages = data.availableLanguages || ['en', 'nl'];
         state.authRequired = Boolean(data.authRequired);
-        localStorage.setItem('obtainium_lang', state.lang);
+        localStorage.setItem('appfetch_lang', state.lang);
         document.documentElement.lang = state.lang;
         renderStaticText();
         renderSnapshot();
@@ -1212,19 +1212,19 @@
 
       el('logoutBtn').addEventListener('click', () => {
         state.token = '';
-        sessionStorage.removeItem('obtainium_token');
+        sessionStorage.removeItem('appfetch_token');
         showAuthOverlay();
       });
 
       el('authForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         state.token = el('authTokenInput').value.trim();
-        sessionStorage.setItem('obtainium_token', state.token);
+        sessionStorage.setItem('appfetch_token', state.token);
         try {
           await bootAuthenticated();
         } catch (_) {
           state.token = '';
-          sessionStorage.removeItem('obtainium_token');
+          sessionStorage.removeItem('appfetch_token');
           showAuthOverlay(t('webui.auth.invalidToken'));
         }
       });
@@ -1421,7 +1421,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = 'obtainium-homey-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+          a.download = 'appfetch-homey-backup-' + new Date().toISOString().slice(0, 10) + '.json';
           document.body.appendChild(a);
           a.click();
           a.remove();

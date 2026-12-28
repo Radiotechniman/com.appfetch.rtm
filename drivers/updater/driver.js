@@ -12,12 +12,12 @@ const {
 const { DockerClient } = require('../../lib/docker-client');
 const { i18n } = require('../../lib/i18n');
 
-const DEFAULT_APPS_URL = 'https://raw.githubusercontent.com/Radiotechniman/com.obtainium.rtm/refs/heads/main/default_apps.json';
+const DEFAULT_APPS_URL = 'https://raw.githubusercontent.com/Radiotechniman/com.appfetch.rtm/refs/heads/main/default_apps.json';
 
 const DOCKER_COMPOSE_TEMPLATE = `services:
-  homey-obtainium-runner:
+  homey-appfetch-runner:
     build: ./docker
-    container_name: homey-obtainium-runner
+    container_name: homey-appfetch-runner
     restart: unless-stopped
     ports:
       - "8089:8089"
@@ -522,7 +522,7 @@ class UpdaterDriver extends Homey.Driver {
         {
           name: `${t('app.name')} ${suffix}`,
           data: {
-            id: `obtainium-manager-${pairState.mode}`,
+            id: `appfetch-manager-${pairState.mode}`,
           },
           settings: {
             backend_mode: pairState.mode,

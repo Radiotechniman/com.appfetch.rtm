@@ -36,7 +36,7 @@ async function main() {
   const localManifest = fs.existsSync(LOCAL_APP_MANIFEST)
     ? JSON.parse(fs.readFileSync(LOCAL_APP_MANIFEST, 'utf8'))
     : null;
-  const selfRepo = (process.env.GITHUB_REPOSITORY || 'Radiotechniman/com.obtainium.rtm').toLowerCase();
+  const selfRepo = (process.env.GITHUB_REPOSITORY || 'Radiotechniman/com.appfetch.rtm').toLowerCase();
 
   const seenIds = new Set();
   const seenRepos = new Set();

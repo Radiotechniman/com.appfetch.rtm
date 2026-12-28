@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Obtainium for Homey - Homey Pro SSH Sandbox Bootstrap Script
+# AppFetch - Homey Pro SSH Sandbox Bootstrap Script
 # Follows Athom's official SSH Experiment guide: installs Node.js LTS via NVM and Homey CLI via npm.
 # Keeps disk usage minimal to fit comfortably inside Homey Pro's SSH sandbox quota.
 set -eo pipefail
@@ -7,8 +7,8 @@ set -eo pipefail
 export LC_ALL=C
 export LANG=C
 
-WORK_DIR="${WORK_DIR:-$HOME/homey-obtainium}"
-DEFAULT_APPS_URL="${DEFAULT_APPS_URL:-https://raw.githubusercontent.com/Radiotechniman/com.obtainium.rtm/refs/heads/main/default_apps.json}"
+WORK_DIR="${WORK_DIR:-$HOME/homey-appfetch}"
+DEFAULT_APPS_URL="${DEFAULT_APPS_URL:-https://raw.githubusercontent.com/Radiotechniman/com.appfetch.rtm/refs/heads/main/default_apps.json}"
 NVM_VERSION="${NVM_VERSION:-v0.40.1}"
 MIN_NODE_MAJOR=18
 

@@ -3,13 +3,13 @@
   "updatedAt": "2026-12-17T00:00:00Z",
   "apps": [
     {
-      "id": "com.obtainium.rtm",
-      "name": "Obtainium for Homey",
-      "repo": "Radiotechniman/com.obtainium.rtm",
+      "id": "com.appfetch.rtm",
+      "name": "AppFetch",
+      "repo": "Radiotechniman/com.appfetch.rtm",
       "ref": "main",
       "subpath": "",
       "runNpmInstall": true,
-      "description": "Install and update Homey SDK v3 apps directly from GitHub."
+      "description": "Obtainium-style GitHub app manager for Homey SDK v3."
     },
     {
       "id": "com.fuelprices.rtm",

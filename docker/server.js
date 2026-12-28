@@ -253,5 +253,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[homey-obtainium-runner] Listening on port ${PORT}`);
+  console.log(`[homey-appfetch-runner] Listening on port ${PORT}`);
 });

@@ -429,15 +429,15 @@ test('AppManager tracks default vs custom lists, diffs added/removed repos, upda
 
   // 5) Pending self-update finalization on restart
   store.set('pendingSelfUpdate', {
-    id: 'com.obtainium.rtm',
-    name: 'Obtainium for Homey',
-    repo: 'Radiotechniman/com.obtainium.rtm',
+    id: 'com.appfetch.rtm',
+    name: 'AppFetch',
+    repo: 'Radiotechniman/com.appfetch.rtm',
     ref: 'main',
     commitSha: 'deadbeef123456',
   });
   await manager.init();
   assert.equal(store.get('pendingSelfUpdate'), null);
-  assert.equal(manager.installedApps['com.obtainium.rtm'].commitSha, 'deadbeef123456');
+  assert.equal(manager.installedApps['com.appfetch.rtm'].commitSha, 'deadbeef123456');
 });
 
 test('HttpServer serves Web UI, i18n, auth-protected JSON APIs, and SSE logs', async () => {

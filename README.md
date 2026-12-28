@@ -1,9 +1,9 @@
-# Obtainium for Homey
+# AppFetch
 
-A **Homey SDK v3** app for **Homey Pro (2023, 2026 & Pro Mini)** and **Homey Self-Hosted Server**: install and update Homey apps directly from GitHub repositories outside the official Homey App Store.
+**Obtainium-style GitHub app manager for Homey** — a **Homey SDK v3** app for **Homey Pro (2023, 2026 & Pro Mini)** and **Homey Self-Hosted Server** to install and update Homey apps directly from GitHub repositories outside the official Homey App Store.
 
 > [!NOTE]
-> **Disclaimer:** This is an independent project and is **not affiliated with, endorsed by, or in any way part of the Obtainium Android app**. It simply offers similar direct-from-GitHub app installation and update management, built exclusively for Homey.
+> **Disclaimer:** AppFetch is an independent project and is **not affiliated with, endorsed by, or in any way part of the Obtainium Android app**. It simply offers similar direct-from-GitHub app installation and update management, built exclusively for Homey.
 
 > [!WARNING]
 > **App Store Overwrite Warning:** Installing a GitHub app with the **same App ID** as an official Homey App Store app **overwrites the Store version** and **stops automatic App Store updates** for that app. To return to official Store updates later, reinstall the app from the Homey App Store.
@@ -18,9 +18,9 @@ A **Homey SDK v3** app for **Homey Pro (2023, 2026 & Pro Mini)** and **Homey Sel
 - **Two separated repository lists:**
   - `default_apps.json`: periodically fetched from a configurable GitHub raw URL.
   - `custom_apps.json`: stored locally so refreshing the default list never overwrites custom repositories.
-- **Automatic GitHub update detection:** checks `releases/latest`, tags, or branch commits + `app.json` version (with optional GitHub Personal Access Token for 5,000 req/hr).
-- **Built-in HTTP Server & Single-File Web UI:** fast, zero-framework HTML/CSS/JS dashboard on port `8088` (configurable) with optional Bearer token / password protection and live SSE install logs.
-- **Full Homey Capabilities & Flow Cards:** automate notifications, update checks, and one-click or scheduled updates.
+- **Automatic GitHub update detection:** checks `releases/latest`, tags, or branch commits + `app.json` version (with optional GitHub Personal Access Token for 5,000 req/hr). Default schedule runs once per 24 hours at a random time between 02:00 and 06:00 (configurable).
+- **Built-in HTTP Server & Single-File Web UI:** fast, zero-framework HTML/CSS/JS dashboard on port `8088` (configurable) with optional Bearer token / password protection, color-coded branch/tag badges, live SSE install logs, and Backup & Restore with live Homey verification.
+- **Full Homey Capabilities & Flow Cards:** automate notifications, update checks, backups, Web UI server toggling, and one-click or scheduled updates.
 - **Multilingual (i18n):** English (`en`) and Dutch (`nl`) built in, shared between Homey and the Web UI, and trivial to extend.
 
 ---
@@ -28,30 +28,33 @@ A **Homey SDK v3** app for **Homey Pro (2023, 2026 & Pro Mini)** and **Homey Sel
 ## Project Structure
 
 ```text
-homey-obtainium/
+com.appfetch.rtm/
 ├── app.js                     # Homey SDK v3 App entry & Flow card registration
 ├── app.json                   # Complete Homey SDK v3 manifest (capabilities, flows, driver, settings)
-├── default_apps.json          # Example developer-maintained default repository catalog
+├── default_apps.json          # Curated default repository catalog
 ├── locales/
-│   ├── en.json                # English translations (Homey + pairing + Web UI)
-│   └── nl.json                # Dutch translations (Homey + pairing + Web UI)
+│   ├── en.json                # English translations (Homey + pairing + repair + Web UI)
+│   └── nl.json                # Dutch translations (Homey + pairing + repair + Web UI)
 ├── lib/
 │   ├── i18n.js                # Shared translator t(key, params) with automatic 'en' fallback
 │   ├── github.js              # GitHub API client, version comparison & default_apps.json parser
 │   ├── ssh-client.js          # ssh2 client, Ed25519 keygen, port-22 polling & remote install
 │   ├── docker-client.js       # HTTP client for the external Docker companion server
-│   ├── app-manager.js         # Core state, update diffing, capabilities & flow triggers
+│   ├── app-manager.js         # Core state, update diffing, backup/restore, capabilities & flow triggers
 │   ├── http-server.js         # Lightweight Node http server + JSON API + SSE log streaming
 │   ├── webui.html             # Dependency-free single-file Web UI
-│   └── setup.sh               # Debian sandbox bootstrap script (git, curl, node/npm, homey CLI)
+│   └── setup.sh               # Debian sandbox bootstrap script (git, libatomic1, NVM, Node LTS, homey CLI)
 ├── drivers/updater/
-│   ├── driver.js              # Pairing wizard backend (SSH & Docker routes)
+│   ├── driver.js              # Pairing & Repair wizard backend (SSH & Docker routes)
 │   ├── device.js              # Manager device lifecycle, timers & Flow bridge
-│   └── pair/                  # Custom pairing screens (select_mode, ssh_wait, ssh_login, docker_setup)
+│   ├── pair/                  # Custom pairing screens (select_mode, ssh_wait, ssh_login, docker_setup)
+│   └── repair/                # Zero-terminal Repair view (SSH key/password repair, Athom login, Homey selector)
 ├── docker/                    # Optional companion Docker runner for Self-Hosted Server / NAS
 │   ├── Dockerfile
 │   ├── docker-compose.yml
 │   └── server.js
+├── scripts/
+│   └── validate-default-apps.js
 └── test/                      # Node built-in test suite
 ```
 
@@ -59,19 +62,19 @@ homey-obtainium/
 
 ## Option 1: Homey Pro SSH Sandbox Setup (2023 / 2026 / Pro Mini)
 
-1. Install this app onto Homey Pro once via `homey app install` (or via Community Store / CLI).
-2. Add a new device in Homey: **Devices → + → Obtainium for Homey → GitHub App Manager**.
+1. Install AppFetch onto Homey Pro once via `homey app install`.
+2. Add a new device in Homey: **Devices → + → AppFetch → GitHub App Manager**.
 3. **Step 1 — Choose backend:** select **Homey Pro SSH Sandbox**.
 4. **Step 2 — Enable SSH (auto-polling every 10 seconds):**
    - The wizard automatically detects your Homey Pro's LAN IP (`homey.cloud.getLocalAddress()`, port stripped) and displays a copyable `homey@<ip>` text field (port `22`, never `127.0.0.1`).
    - Open **Settings → Experiments** on Homey Pro and enable **SSH**.
    - While Homey downloads and starts the SSH container, the wizard automatically checks port `22` every **10 seconds** and advances to Step 3 the moment SSH is reachable.
 5. **Step 3 — Zero-Terminal SSH Login, Setup & Homey CLI Login:**
-   - As soon as port `22` is detected, Obtainium immediately attempts an automatic initial login.
-   - If your fresh SSH sandbox requires choosing an initial password (or if you already set an SSH password earlier), simply enter a password right in the Homey UI — Obtainium handles the interactive PTY initial password change automatically (zero terminal needed!), installs an Ed25519 SSH key in `~/.ssh/authorized_keys`, and discards the password.
-   - Obtainium uploads and runs `lib/setup.sh` inside the SSH container following Athom's official SSH Experiment guide (installs `git`, `libatomic1`, Node.js LTS via **NVM**, and the `homey` CLI via `npm install --global homey`), downloads `default_apps.json`, and creates `custom_apps.json` if missing.
-   - **One-time Homey CLI Login (in-app, no terminal needed):** click **Sign In with Athom Account**, open the Athom login link, paste the returned authorization code into Homey, and Obtainium completes `homey login` and automatically runs `homey select --id <your-homey-id>`.
-   - You can also re-run SSH password/key repair, `setup.sh`, or Homey CLI login at any time via **Device Settings → Maintenance → Repair**.
+   - As soon as port `22` is detected, AppFetch immediately attempts an automatic initial login.
+   - If your fresh SSH sandbox requires choosing an initial password (or if you already set an SSH password earlier), simply enter a password right in the Homey UI — AppFetch handles the interactive PTY initial password change automatically (zero terminal needed!), installs an Ed25519 SSH key in `~/.ssh/authorized_keys`, and discards the password.
+   - AppFetch uploads and runs `lib/setup.sh` inside the SSH container following Athom's official SSH Experiment guide (installs `git`, `libatomic1`, Node.js LTS via **NVM**, and the `homey` CLI via `npm install --global homey`), downloads `default_apps.json`, and creates `custom_apps.json` if missing.
+   - **One-time Homey CLI Login (in-app, no terminal needed):** open the Athom login link via the button, paste the returned authorization code into Homey, and AppFetch completes `homey login` and selects your active Homey (with a dropdown picker if you have multiple Homeys).
+   - You can also re-run SSH password/key repair, `setup.sh`, Homey CLI login, or switch active Homey at any time via **Device Settings → Maintenance → Repair**.
 
 ---
 
@@ -85,9 +88,9 @@ A ready-to-use setup is included in [`docker/docker-compose.yml`](./docker/docke
 
 ```yaml
 services:
-  homey-obtainium-runner:
+  homey-appfetch-runner:
     build: ./docker
-    container_name: homey-obtainium-runner
+    container_name: homey-appfetch-runner
     restart: unless-stopped
     ports:
       - "8089:8089"
@@ -105,7 +108,7 @@ services:
 ```bash
 cd docker
 docker compose up -d --build
-docker exec -it homey-obtainium-runner homey login
+docker exec -it homey-appfetch-runner homey login
 ```
 
 ### 3. Pair in Homey
@@ -124,13 +127,13 @@ Configure your own GitHub raw URL in the device settings (`default_apps_url`). E
   "updatedAt": "2026-12-17T00:00:00Z",
   "apps": [
     {
-      "id": "com.obtainium.rtm",
-      "name": "Obtainium for Homey",
-      "repo": "Radiotechniman/com.obtainium.rtm",
+      "id": "com.appfetch.rtm",
+      "name": "AppFetch",
+      "repo": "Radiotechniman/com.appfetch.rtm",
       "ref": "main",
       "subpath": "",
       "runNpmInstall": true,
-      "description": "Install and update Homey SDK v3 apps directly from GitHub."
+      "description": "Obtainium-style GitHub app manager for Homey SDK v3."
     }
   ]
 }
@@ -140,7 +143,7 @@ Configure your own GitHub raw URL in the device settings (`default_apps_url`). E
 | --- | --- | --- | --- |
 | `id` | `string` | Recommended | Homey App ID (e.g. `com.example.app`). Auto-detected from `app.json` on manual add if omitted. |
 | `name` | `string` | Recommended | Human-readable display name. |
-| `repo` | `string` | Yes | GitHub repository as `owner/repo` (or full GitHub URL when adding manually). |
+| `repo` | `string` | Yes | GitHub repository as `owner/repo` (or full GitHub URL including `/tree/<branch>` or `/releases/tag/<tag>`). |
 | `ref` | `string` | No | Branch, tag, or release (`""` checks `releases/latest` → latest tag → default branch). |
 | `subpath` | `string` | No | Optional subdirectory inside a monorepo (e.g. `apps/homey`). |
 | `runNpmInstall` | `boolean` | No | Run `npm ci --omit=dev` / `npm install --omit=dev` before `homey app install` (default `true`). |
@@ -151,7 +154,7 @@ Custom apps added via the Web UI or Flow cards are stored separately in `custom_
 
 ## Built-in Web UI & HTTP API
 
-Once the device is added, open `http://<homey-lan-ip>:8088` in your browser (port and optional Bearer token / password are configurable in the device settings).
+Once the device is added, open `http://<homey-lan-ip>:8088` in your browser (port and optional Bearer token / password are configurable in the device settings, and the server can also be toggled via Flow cards).
 
 | Method & Endpoint | Description |
 | --- | --- |
@@ -161,6 +164,9 @@ Once the device is added, open `http://<homey-lan-ip>:8088` in your browser (por
 | `POST /api/apps/custom` | Add a custom GitHub repo (`{ repo, id?, name?, ref?, subpath?, runNpmInstall? }`) or remove one (`{ action: "remove", id }`) |
 | `POST /api/install` | Install/update one app (`{ appId }`) or all pending updates (`{ all: true }`) |
 | `POST /api/check` | Force update check (`{ refreshDefaultList?: true }`) or only refresh default list (`{ onlyRefreshDefaultList: true }`) |
+| `GET /api/backup` | Export `customApps` & `installedApps` backup JSON |
+| `GET /api/backup/remote` | Check mirrored `~/homey-appfetch/backup.json` in SSH sandbox |
+| `POST /api/backup/restore` | Restore backup JSON (or from SSH sandbox) & verify live against Homey |
 | `GET /api/logs` | Live install logs via SSE (`Accept: text/event-stream` or `?stream=1`) or JSON polling (`?since=<id>`) |
 
 ---
@@ -169,7 +175,7 @@ Once the device is added, open `http://<homey-lan-ip>:8088` in your browser (por
 
 ### Capabilities (`updater` driver)
 - `updates_available` (`number`) — number of installed apps with updates available
-- `installed_apps_count` (`number`) — total installed apps managed by Obtainium
+- `installed_apps_count` (`number`) — total installed apps managed by AppFetch
 - `repos_count` (`number`) — total known repositories (default + custom)
 - `has_updates` (`boolean`) — `true` whenever `updates_available > 0`
 - `last_check` (`string`) — timestamp of last check (e.g. `17-12 11:30`)
@@ -204,7 +210,7 @@ Once the device is added, open `http://<homey-lan-ip>:8088` in your browser (por
 
 ## Adding a New Language (i18n)
 
-All UI text (Homey pairing screens, backend logs, error messages, and the built-in Web UI) comes from `locales/<lang>.json` with automatic fallback to `locales/en.json` for any missing key.
+All UI text (Homey pairing/repair screens, backend logs, error messages, and the built-in Web UI) comes from `locales/<lang>.json` with automatic fallback to `locales/en.json` for any missing key.
 
 To add a new language (e.g., German `de` or French `fr`):
 
@@ -221,5 +227,6 @@ No JavaScript or HTML changes are required — the Web UI language selector and 
 ```bash
 npm install
 npm run lint
+npm run validate:apps
 npm test
 ```

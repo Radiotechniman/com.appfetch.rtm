@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "Obtainium voor Homey",
-    "subtitle": "GitHub App Manager"
+    "name": "AppFetch",
+    "subtitle": "GitHub App Manager in Obtainium-stijl"
   },
   "common": {
     "online": "Online",
@@ -44,7 +44,7 @@
     "noActiveLoginSession": "Er is geen actieve Homey-inlogsessie. Klik eerst op 'Inloggen met Athom-account'.",
     "missingHomeySelection": "Kies eerst een Homey uit de lijst.",
     "selectHomeyFailed": "Kon Homey __id__ niet selecteren via de Homey CLI.",
-    "invalidBackup": "Ongeldig backup-bestand. Gebruik een JSON-backup die door Obtainium voor Homey is geëxporteerd.",
+    "invalidBackup": "Ongeldig backup-bestand. Gebruik een JSON-backup die door AppFetch is geëxporteerd.",
     "noRemoteBackup": "Geen backup.json gevonden in de SSH-sandbox.",
     "setupFailed": "Sandbox-installatie mislukt: __error__",
     "unknownError": "Onverwachte fout: __error__"
@@ -68,8 +68,8 @@
     "webUiStarted": "Ingebouwde Web-UI server gestart op poort __port__.",
     "webUiStopped": "Ingebouwde Web-UI server gestopt.",
     "backupCreated": "Backup opgeslagen op SSH-sandbox: __custom__ handmatige repo('s), __installed__ geïnstalleerde app(s).",
-    "selfUpdatePreBackup": "Zelf-update gedetecteerd: automatisch eerst een backup maken vóór het updaten van Obtainium...",
-    "selfUpdateCompleted": "Zelf-update geslaagd: Obtainium draait nu op v__version__.",
+    "selfUpdatePreBackup": "Zelf-update gedetecteerd: automatisch eerst een backup maken vóór het updaten van AppFetch...",
+    "selfUpdateCompleted": "Zelf-update geslaagd: AppFetch draait nu op v__version__.",
     "startingCheck": "GitHub-repository's controleren op updates...",
     "nextCheckScheduled": "Volgende automatische update-controle gepland op __time__.",
     "checkCompleted": "Update-controle klaar: __updates__ update(s) beschikbaar bij __installed__ geïnstalleerde app(s) en __repos__ bekende repo('s).",
@@ -89,7 +89,7 @@
   "pair": {
     "selectMode": {
       "title": "Kies Backend-modus",
-      "subtitle": "Selecteer hoe Obtainium voor Homey apps op je Homey moet installeren.",
+      "subtitle": "Selecteer hoe AppFetch apps op je Homey moet installeren.",
       "sshTitle": "Homey Pro SSH-sandbox (Aanbevolen voor Homey Pro)",
       "sshDesc": "Maakt via je LAN verbinding met de ingebouwde Debian SSH-sandbox van Homey Pro (2023, 2026 & Pro Mini). Geen extra hardware nodig.",
       "dockerTitle": "Externe Docker-server (Homey Self-Hosted Server / NAS)",
@@ -116,11 +116,11 @@
       "connectedBadge": "SSH bereikbaar: __target__",
       "autoTrying": "SSH gevonden! Automatisch inloggen zonder wachtwoord en setup.sh starten...",
       "autoLoginNeedsPassword": "Automatisch inloggen zonder wachtwoord is niet gelukt — er is waarschijnlijk al een eigen SSH-wachtwoord ingesteld. Vul hieronder je SSH-wachtwoord in om verder te gaan.",
-      "chooseInitialPassword": "Je nieuwe Homey SSH-sandbox vereist eerst een initieel wachtwoord. Kies hieronder een nieuw SSH-wachtwoord — Obtainium stelt dit automatisch voor je in (geen terminal nodig).",
+      "chooseInitialPassword": "Je nieuwe Homey SSH-sandbox vereist eerst een initieel wachtwoord. Kies hieronder een nieuw SSH-wachtwoord — AppFetch stelt dit automatisch voor je in (geen terminal nodig).",
       "initialPasswordTitle": "Kies je eerste SSH-wachtwoord",
-      "initialPasswordDesc": "Een nieuwe Homey Pro SSH-sandbox vraagt bij de allereerste login om een nieuw wachtwoord te kiezen. Vul hieronder een wachtwoord naar keuze in; Obtainium stelt dit automatisch via SSH in, plaatst direct een SSH-sleutel en bewaart je wachtwoord niet.",
+      "initialPasswordDesc": "Een nieuwe Homey Pro SSH-sandbox vraagt bij de allereerste login om een nieuw wachtwoord te kiezen. Vul hieronder een wachtwoord naar keuze in; AppFetch stelt dit automatisch via SSH in, plaatst direct een SSH-sleutel en bewaart je wachtwoord niet.",
       "loginTitle": "Vul je SSH-wachtwoord in",
-      "loginDesc": "Omdat SSH al aan stond met een eigen wachtwoord, vul je dat hier één keer in. Obtainium plaatst daarna direct een lokale Ed25519 SSH-sleutel in ~/.ssh/authorized_keys, bewaart je wachtwoord niet en voert setup.sh automatisch uit.",
+      "loginDesc": "Omdat SSH al aan stond met een eigen wachtwoord, vul je dat hier één keer in. AppFetch plaatst daarna direct een lokale Ed25519 SSH-sleutel in ~/.ssh/authorized_keys, bewaart je wachtwoord niet en voert setup.sh automatisch uit.",
       "passwordLabel": "SSH-wachtwoord (eenmalig, wordt niet opgeslagen)",
       "passwordPlaceholder": "Vul je Homey SSH-wachtwoord in",
       "passwordHint": "Je wachtwoord wordt alleen eenmalig gebruikt om de SSH-sleutel te plaatsen en nooit opgeslagen.",
@@ -143,7 +143,7 @@
     },
     "homeyLogin": {
       "title": "Inloggen op Homey CLI (geen terminal nodig)",
-      "desc": "Log één keer in met je Athom-account zodat Obtainium apps op deze Homey kan installeren. Je hebt hiervoor geen terminal nodig.",
+      "desc": "Log één keer in met je Athom-account zodat AppFetch apps op deze Homey kan installeren. Je hebt hiervoor geen terminal nodig.",
       "startBtn": "Inloggen met Athom-account",
       "starting": "Homey CLI-login starten en inloglink ophalen...",
       "openLinkBtn": "Open Athom-inlogpagina",
@@ -167,7 +167,7 @@
     },
     "docker": {
       "title": "Externe Docker-server instellen",
-      "desc": "Start de Obtainium Docker-container op je NAS, Raspberry Pi of Homey Self-Hosted Server en maak hieronder verbinding.",
+      "desc": "Start de AppFetch Docker-container op je NAS, Raspberry Pi of Homey Self-Hosted Server en maak hieronder verbinding.",
       "urlLabel": "Docker-server URL",
       "urlPlaceholder": "http://192.168.1.100:8089",
       "tokenLabel": "Bearer-token (optioneel)",
@@ -197,8 +197,8 @@
     "allReadyClose": "Alles is ingesteld! Actieve Homey: __name__. Je kunt dit scherm nu sluiten."
   },
   "webui": {
-    "title": "Obtainium voor Homey",
-    "subtitle": "Installeer & update Homey-apps rechtstreeks vanaf GitHub",
+    "title": "AppFetch",
+    "subtitle": "Beheer en update GitHub-apps op Homey, in Obtainium-stijl",
     "languageLabel": "Taal",
     "storeWarningTitle": "Waarschuwing: App Store overschrijven",
     "storeWarningBody": "Het installeren van een GitHub-app met hetzelfde App-ID als een officiële Homey App Store-app overschrijft de Store-versie en stopt automatische App Store-updates voor die app.",
@@ -238,11 +238,11 @@
     },
     "backup": {
       "exportTitle": "Backup downloaden",
-      "exportDesc": "Download een JSON-backup van al je handmatige GitHub-repo's en apps die via Obtainium zijn geïnstalleerd. Obtainium bewaart daarnaast automatisch een kopie in ~/homey-obtainium/backup.json in de SSH-sandbox.",
+      "exportDesc": "Download een JSON-backup van al je handmatige GitHub-repo's en apps die via AppFetch zijn geïnstalleerd. AppFetch bewaart daarnaast automatisch een kopie in ~/homey-appfetch/backup.json in de SSH-sandbox.",
       "downloadBtn": "Backup downloaden (.json)",
       "downloaded": "Backup gedownload.",
       "restoreTitle": "Backup terugzetten & verifiëren",
-      "restoreDesc": "Zet een eerder gedownload backup-bestand terug (of de automatische kopie uit de SSH-sandbox). Obtainium controleert direct op Homey welke apps daadwerkelijk nog geïnstalleerd zijn, werkt versies bij, schoont verwijderde apps op en houdt de repo-lijst synchroon.",
+      "restoreDesc": "Zet een eerder gedownload backup-bestand terug (of de automatische kopie uit de SSH-sandbox). AppFetch controleert direct op Homey welke apps daadwerkelijk nog geïnstalleerd zijn, werkt versies bij, schoont verwijderde apps op en houdt de repo-lijst synchroon.",
       "restoreFileBtn": "Gekozen bestand terugzetten",
       "restoreSandboxBtn": "Herstel vanaf SSH-sandbox",
       "noFileSelected": "Kies eerst een backup .json-bestand.",
@@ -254,7 +254,7 @@
       "reportHomeyChecked": "Live geverifieerd tegen de daadwerkelijk geïnstalleerde apps op Homey.",
       "reportHomeySkipped": "Let op: Live Homey-controle overgeslagen omdat de SSH-backend offline was.",
       "reportRemovedMissing": "Uit geïnstalleerd-lijst gehaald (niet meer geïnstalleerd op Homey): __apps__",
-      "reportDiscovered": "Gevonden op Homey en gekoppeld aan Obtainium: __apps__",
+      "reportDiscovered": "Gevonden op Homey en gekoppeld aan AppFetch: __apps__",
       "reportVersionSynced": "Versie gesynchroniseerd met Homey: __apps__"
     },
     "searchPlaceholder": "Filter apps op naam, App-ID of eigenaar/repo...",
@@ -276,7 +276,7 @@
       "unknown": "onbekend"
     },
     "empty": {
-      "installed": "Er zijn nog geen apps via Obtainium geïnstalleerd. Installeer een app uit de standaardlijst of voeg hieronder handmatig een GitHub-repo toe.",
+      "installed": "Er zijn nog geen apps via AppFetch geïnstalleerd. Installeer een app uit de standaardlijst of voeg hieronder handmatig een GitHub-repo toe.",
       "default": "Nog geen repository's in de standaardlijst. Klik op 'Ververs standaardlijst' om default_apps.json op te halen.",
       "custom": "Nog geen handmatige GitHub-repository's toegevoegd.",
       "logs": "Wachten op log-uitvoer..."

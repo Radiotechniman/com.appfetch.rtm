@@ -1,6 +1,6 @@
 {
-  "_comment": "Homey SDK v3 App Manifest for Obtainium for Homey",
-  "id": "com.obtainium.rtm",
+  "_comment": "Homey SDK v3 App Manifest for AppFetch",
+  "id": "com.appfetch.rtm",
   "version": "1.0.1",
   "compatibility": ">=12.0.0",
   "sdk": 3,
@@ -8,12 +8,12 @@
     "local"
   ],
   "name": {
-    "en": "Obtainium for Homey",
-    "nl": "Obtainium voor Homey"
+    "en": "AppFetch",
+    "nl": "AppFetch"
   },
   "description": {
-    "en": "Install and update your favorite GitHub apps on Homey effortlessly.",
-    "nl": "Installeer en update je favoriete GitHub-apps moeiteloos op Homey."
+    "en": "Obtainium-style GitHub app manager for Homey.",
+    "nl": "Beheer en update GitHub-apps op Homey, in Obtainium-stijl."
   },
   "category": [
     "tools"
@@ -25,10 +25,10 @@
     "xlarge": "/assets/images/xlarge.png"
   },
   "brandColor": "#2563EB",
-  "source": "https://github.com/Radiotechniman/com.obtainium.rtm",
-  "homePage": "https://github.com/Radiotechniman/com.obtainium.rtm",
+  "source": "https://github.com/Radiotechniman/com.appfetch.rtm",
+  "homePage": "https://github.com/Radiotechniman/com.appfetch.rtm",
   "bugs": {
-    "url": "https://github.com/Radiotechniman/com.obtainium.rtm/issues"
+    "url": "https://github.com/Radiotechniman/com.appfetch.rtm/issues"
   },
   "author": {
     "name": "Radiotechniman"
@@ -892,7 +892,7 @@
                 "en": "GitHub raw URL pointing to default_apps.json.",
                 "nl": "GitHub raw-URL naar default_apps.json."
               },
-              "value": "https://raw.githubusercontent.com/Radiotechniman/com.obtainium.rtm/refs/heads/main/default_apps.json"
+              "value": "https://raw.githubusercontent.com/Radiotechniman/com.appfetch.rtm/refs/heads/main/default_apps.json"
             },
             {
               "id": "github_token",
