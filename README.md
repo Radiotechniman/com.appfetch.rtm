@@ -19,7 +19,7 @@
   - `default_apps.json`: periodically fetched from a configurable GitHub raw URL.
   - `custom_apps.json`: stored locally so refreshing the default list never overwrites custom repositories.
 - **Automatic GitHub update detection:** checks `releases/latest`, tags, or branch commits + `app.json` version (with optional GitHub Personal Access Token for 5,000 req/hr). Default schedule runs once per 24 hours at a random time between 02:00 and 06:00 (configurable).
-- **Built-in HTTP Server & Single-File Web UI:** fast, zero-framework HTML/CSS/JS dashboard on port `8088` (configurable) with optional Bearer token / password protection, color-coded branch/tag badges, live SSE install logs, and Backup & Restore with live Homey verification.
+- **Built-in HTTP Server & Single-File Web UI:** fast, zero-framework HTML/CSS/JS dashboard on port `8088` (configurable) with optional Bearer token / password protection, color-coded branch/tag badges, live SSE install logs, full installed-apps inventory with origin labels (`AppFetch`, `CLI / Sideload`, `App Store`, `App Store (Test)`), a dedicated **Dozzle-style live log viewer** (`/logs/:appId`) supporting `homey app run --remote` debug streaming & app restarts, and Backup & Restore with live Homey verification.
 - **Full Homey Capabilities & Flow Cards:** automate notifications, update checks, backups, Web UI server toggling, and one-click or scheduled updates.
 - **Multilingual (i18n):** English (`en`) and Dutch (`nl`) built in, shared between Homey and the Web UI, and trivial to extend.
 
@@ -43,6 +43,7 @@ com.appfetch.rtm/
 │   ├── app-manager.js         # Core state, update diffing, backup/restore, capabilities & flow triggers
 │   ├── http-server.js         # Lightweight Node http server + JSON API + SSE log streaming
 │   ├── webui.html             # Dependency-free single-file Web UI
+│   ├── logs-ui.html           # Standalone Dozzle-style per-app live log & debug viewer
 │   └── setup.sh               # Debian sandbox bootstrap script (git, libatomic1, NVM, Node LTS, homey CLI)
 ├── drivers/updater/
 │   ├── driver.js              # Pairing & Repair wizard backend (SSH & Docker routes)
@@ -159,8 +160,15 @@ Once the device is added, open `http://<homey-lan-ip>:8088` in your browser (por
 | Method & Endpoint | Description |
 | --- | --- |
 | `GET /` | Single-file HTML/CSS/JS Web UI |
+| `GET /logs/:appId` | Standalone Dozzle-style per-app log & live debug viewer |
 | `GET /api/i18n/:lang` | Returns merged locale dictionary (with automatic fallback to `en`) |
-| `GET /api/apps` | Installed apps, default list, custom list, update status & backend stats |
+| `GET /api/apps` | Installed Homey apps (with origin labels), default list, custom list, update status & backend stats |
+| `POST /api/homey-apps/refresh` | Refresh live inventory of all apps installed on Homey (AppFetch, CLI, App Store) |
+| `GET /api/apps/:id/details` | Live app status, origin, crash message, CPU/RAM usage & debug availability |
+| `GET /api/apps/:id/logs` | Per-app logs via SSE (`?stream=1`) or JSON polling (`?since=<id>`) |
+| `POST /api/apps/:id/debug/start` | Start live `homey app run --remote` debug console stream for a GitHub/AppFetch app |
+| `POST /api/apps/:id/debug/stop` | Stop active debug stream (`{ reinstall: true }` to restore persistent installation) |
+| `POST /api/apps/:id/restart` | Restart an installed Homey app |
 | `POST /api/apps/custom` | Add a custom GitHub repo (`{ repo, id?, name?, ref?, subpath?, runNpmInstall? }`) or remove one (`{ action: "remove", id }`) |
 | `POST /api/install` | Install/update one app (`{ appId }`) or all pending updates (`{ all: true }`) |
 | `POST /api/check` | Force update check (`{ refreshDefaultList?: true }`) or only refresh default list (`{ onlyRefreshDefaultList: true }`) |

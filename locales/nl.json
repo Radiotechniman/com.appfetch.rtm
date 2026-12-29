@@ -46,6 +46,9 @@
     "selectHomeyFailed": "Kon Homey __id__ niet selecteren via de Homey CLI.",
     "invalidBackup": "Ongeldig backup-bestand. Gebruik een JSON-backup die door AppFetch is geëxporteerd.",
     "noRemoteBackup": "Geen backup.json gevonden in de SSH-sandbox.",
+    "cannotDebugSelf": "AppFetch kan geen live debug-modus op zichzelf starten.",
+    "debugSshOnly": "Live debug-logs streamen wordt alleen ondersteund met de Homey Pro SSH-sandbox backend.",
+    "debugRequiresAppFetchRepo": "Voor live console-logs is een GitHub-repository in AppFetch nodig. Voeg de GitHub-repo van deze app toe en installeer hem via AppFetch om live logs te bekijken.",
     "setupFailed": "Sandbox-installatie mislukt: __error__",
     "unknownError": "Onverwachte fout: __error__"
   },
@@ -84,7 +87,11 @@
     "installingAllUpdates": "Alle __count__ beschikbare update(s) installeren...",
     "noUpdatesToInstall": "Alle geïnstalleerde apps zijn al up-to-date.",
     "backendOnline": "Backend (__mode__) is online.",
-    "backendOffline": "Backend (__mode__) is offline: __error__"
+    "backendOffline": "Backend (__mode__) is offline: __error__",
+    "restartingApp": "Homey-app __id__ herstarten...",
+    "appRestarted": "Homey-app __id__ succesvol herstart.",
+    "startingDebugStream": "Live debug-stream (homey app run --remote) starten voor __name__...",
+    "debugStreamStopped": "Live debug-stream beëindigd (exit code __code__)."
   },
   "pair": {
     "selectMode": {
@@ -227,7 +234,47 @@
       "remove": "Verwijderen",
       "addRepo": "Repo toevoegen",
       "clearLogs": "Logs wissen",
-      "openGithub": "GitHub"
+      "openGithub": "GitHub",
+      "logs": "Logs"
+    },
+    "origins": {
+      "appfetch": "AppFetch",
+      "cli": "CLI / Sideload",
+      "appstore": "App Store",
+      "appstoreTest": "App Store (Test)",
+      "filterAll": "Alles (__count__)",
+      "filterAppFetch": "AppFetch (__count__)",
+      "filterCli": "CLI (__count__)",
+      "filterStore": "App Store (__count__)",
+      "refreshHomeyApps": "Homey-apps verversen",
+      "homeyAppsRefreshed": "Geïnstalleerde Homey-apps ververst.",
+      "crashed": "Gecrasht",
+      "stopped": "Gestopt",
+      "disabled": "Uitgeschakeld",
+      "alreadyOnHomey": "Op Homey (__origin__ __version__)",
+      "liveLogging": "LIVE"
+    },
+    "logViewer": {
+      "pageTitle": "AppFetch — App-logs",
+      "backToAppFetch": "Terug naar AppFetch",
+      "sidebarSearch": "Zoek geïnstalleerde apps...",
+      "filterPlaceholder": "Filter logregels...",
+      "streamAll": "Alle streams",
+      "startLiveBtn": "Start live logs",
+      "stopLiveBtn": "Stop live logs",
+      "stopReinstallBtn": "Stop & Herinstalleer",
+      "restartBtn": "App herstarten",
+      "refreshBtn": "Ververs",
+      "autoScroll": "Auto-scroll",
+      "pause": "Pauzeren",
+      "resume": "Hervatten",
+      "downloadBtn": "Download .log",
+      "crashPrefix": "Crashmelding: __message__",
+      "storeNoLiveLogs": "Deze app komt uit de officiële Homey App Store. Homey geeft geen live console-logs vrij voor App Store-apps. Wil je live logs bekijken om te troubleshooten? Voeg de GitHub-repo toe en installeer de app via AppFetch.",
+      "noRepoLiveLogs": "Er is nog geen GitHub-repository gekoppeld aan deze app. Voeg de GitHub-repo toe in AppFetch om live console-logs te streamen.",
+      "liveDebugNotice": "Live debug-stream actief (homey app run --remote). Bij stoppen eindigt de tijdelijke debug-sessie — klik op 'Stop & Herinstalleer' als je klaar bent om de app weer blijvend te installeren.",
+      "empty": "Nog geen logregels vastgelegd. Klik op 'Start live logs' om live console-uitvoer te streamen (voor GitHub/AppFetch-apps), of installeer/herstart de app.",
+      "confirmStartLive": "Live debug-sessie starten (homey app run --remote) voor deze app? De app wordt tijdelijk in debug-modus gestart zodat je live stdout/stderr-logs kunt bekijken."
     },
     "tabs": {
       "installed": "Geïnstalleerd (__count__)",

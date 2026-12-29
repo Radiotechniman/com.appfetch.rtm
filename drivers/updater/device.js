@@ -252,6 +252,9 @@ class UpdaterDevice extends Homey.Device {
 
   async onUninit() {
     this.clearTimers();
+    if (this.appManager) {
+      await this.appManager.stopDebugRun({ reinstall: false }).catch(() => {});
+    }
     if (this.httpServer) {
       await this.httpServer.stop();
     }
@@ -259,6 +262,9 @@ class UpdaterDevice extends Homey.Device {
 
   async onDeleted() {
     this.clearTimers();
+    if (this.appManager) {
+      await this.appManager.stopDebugRun({ reinstall: false }).catch(() => {});
+    }
     if (this.httpServer) {
       await this.httpServer.stop();
     }

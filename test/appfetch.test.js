@@ -27,7 +27,7 @@ const {
   checkSshPortOnce,
   DEFAULT_SSH_USER,
 } = require('../lib/ssh-client');
-const { AppManager, formatLastCheck, computeNextWindowRun } = require('../lib/app-manager');
+const { AppManager, formatLastCheck, computeNextWindowRun, classifyHomeyOrigin } = require('../lib/app-manager');
 const { HttpServer } = require('../lib/http-server');
 
 function collectLeafKeys(obj, prefix = '') {
@@ -438,6 +438,37 @@ test('AppManager tracks default vs custom lists, diffs added/removed repos, upda
   await manager.init();
   assert.equal(store.get('pendingSelfUpdate'), null);
   assert.equal(manager.installedApps['com.appfetch.rtm'].commitSha, 'deadbeef123456');
+
+  // 6) Origin classification & unified Homey installed apps inventory
+  assert.equal(classifyHomeyOrigin({ origin: 'devkit_install', channel: 'live' }, true), 'appfetch');
+  assert.equal(classifyHomeyOrigin({ origin: 'devkit_install', channel: 'live' }, false), 'cli');
+  assert.equal(classifyHomeyOrigin({ origin: 'devkit_run', channel: 'live' }, false), 'cli');
+  assert.equal(classifyHomeyOrigin({ origin: 'appstore', channel: 'live' }, false), 'appstore');
+  assert.equal(classifyHomeyOrigin({ origin: 'appstore', channel: 'test' }, false), 'appstore_test');
+
+  manager.homeyApps = {
+    'com.a': { id: 'com.a', name: 'App A', version: '2.0.0', origin: 'devkit_install', channel: 'live', state: 'running', enabled: true },
+    'com.appfetch.rtm': { id: 'com.appfetch.rtm', name: 'AppFetch', version: '1.0.0', origin: 'devkit_install', channel: 'live', state: 'running', enabled: true },
+    'com.sideload.tool': { id: 'com.sideload.tool', name: 'Sideload Tool', version: '0.5.0', origin: 'devkit_install', channel: 'live', state: 'running', enabled: true },
+    'com.store.hue': { id: 'com.store.hue', name: 'Philips Hue', version: '6.1.0', origin: 'appstore', channel: 'live', state: 'running', enabled: true },
+    'com.store.beta': { id: 'com.store.beta', name: 'Beta App', version: '1.2.0', origin: 'appstore', channel: 'test', state: 'crashed', enabled: true, crashedMessage: 'Out of memory' },
+  };
+  const invSnap = manager.getAppsSnapshot();
+  assert.equal(invSnap.stats.homeyInstalledCount, 5);
+  const byId = Object.fromEntries(invSnap.homeyInstalledApps.map((a) => [a.id, a]));
+  assert.equal(byId['com.a'].originType, 'appfetch');
+  assert.equal(byId['com.a'].canLiveDebug, true);
+  assert.equal(byId['com.appfetch.rtm'].canLiveDebug, false);
+  assert.equal(byId['com.sideload.tool'].originType, 'cli');
+  assert.equal(byId['com.sideload.tool'].canLiveDebug, false);
+  assert.equal(byId['com.store.hue'].originType, 'appstore');
+  assert.equal(byId['com.store.beta'].originType, 'appstore_test');
+  assert.equal(byId['com.store.beta'].crashedMessage, 'Out of memory');
+  // Order: AppFetch -> CLI -> App Store
+  const order = invSnap.homeyInstalledApps.map((a) => a.originType);
+  assert.equal(order[0], 'appfetch');
+  assert.equal(order[2], 'cli');
+  assert.ok(order[3] === 'appstore' || order[3] === 'appstore_test');
 });
 
 test('HttpServer serves Web UI, i18n, auth-protected JSON APIs, and SSE logs', async () => {
@@ -608,6 +639,74 @@ test('HttpServer serves Web UI, i18n, auth-protected JSON APIs, and SSE logs', a
     assert.ok(sseReceived.includes('event: init'));
     assert.ok(sseReceived.includes('event: log'));
     assert.ok(sseReceived.includes('live sse test line'));
+
+    // Verify Dozzle-style log viewer HTML & per-app log / details / debug / restart endpoints
+    const logPageRes = await reqJson('GET', '/logs/com.acme.widget');
+    assert.equal(logPageRes.status, 200);
+    assert.ok(logPageRes.text.includes('<!DOCTYPE html>'));
+    assert.ok(logPageRes.text.includes('startDebugBtn'));
+
+    let restartedId = null;
+    let debugStopped = false;
+    manager.ssh.getHomeyAppUsage = async () => ({ cpu: 4.2, mem: 33554432 });
+    manager.ssh.restartHomeyApp = async (id) => { restartedId = id; };
+    manager.ssh.startAppDebugRun = async (entry, { onLog }) => {
+      onLog('remote debug hello from ' + entry.id, 'stdout');
+      return {
+        stop: () => { debugStopped = true; },
+      };
+    };
+
+    const refreshRes = await reqJson('POST', '/api/homey-apps/refresh', authHeaders, {});
+    assert.equal(refreshRes.status, 200);
+    assert.ok(Array.isArray(refreshRes.json.snapshot.homeyInstalledApps));
+
+    const detailsRes = await reqJson('GET', '/api/apps/com.acme.widget/details', authHeaders);
+    assert.equal(detailsRes.status, 200);
+    assert.equal(detailsRes.json.originType, 'appfetch');
+    assert.equal(detailsRes.json.canLiveDebug, true);
+    assert.equal(detailsRes.json.usage.cpu, 4.2);
+
+    const restartRes = await reqJson('POST', '/api/apps/com.acme.widget/restart', authHeaders, {});
+    assert.equal(restartRes.status, 200);
+    assert.equal(restartedId, 'com.acme.widget');
+
+    const startDebugRes = await reqJson('POST', '/api/apps/com.acme.widget/debug/start', authHeaders, {});
+    assert.equal(startDebugRes.status, 200);
+    assert.equal(startDebugRes.json.active, true);
+
+    const appLogsRes = await reqJson('GET', '/api/apps/com.acme.widget/logs', authHeaders);
+    assert.equal(appLogsRes.status, 200);
+    assert.equal(appLogsRes.json.active, true);
+    assert.ok(appLogsRes.json.logs.some((l) => l.message.includes('remote debug hello from com.acme.widget')));
+
+    // Per-app SSE log stream
+    const appSse = await new Promise((resolve, reject) => {
+      const req = http.get(`${baseUrl}/api/apps/com.acme.widget/logs?stream=1&token=secret-token`, (res) => {
+        let buf = '';
+        res.on('data', (chunk) => {
+          buf += chunk.toString('utf8');
+          if (buf.includes('per-app sse line')) {
+            req.destroy();
+            resolve(buf);
+          }
+        });
+        setTimeout(() => manager.addAppLog('com.acme.widget', 'per-app sse line', 'stdout'), 20);
+      });
+      req.on('error', (err) => {
+        if (err.code !== 'ECONNRESET') reject(err);
+      });
+    });
+    assert.ok(appSse.includes('event: init'));
+    assert.ok(appSse.includes('per-app sse line'));
+
+    const stopDebugRes = await reqJson('POST', '/api/apps/com.acme.widget/debug/stop', authHeaders, { reinstall: false });
+    assert.equal(stopDebugRes.status, 200);
+    assert.equal(debugStopped, true);
+
+    // Self-debug must be rejected
+    const selfDebugRes = await reqJson('POST', '/api/apps/com.appfetch.rtm/debug/start', authHeaders, {});
+    assert.equal(selfDebugRes.status, 400);
   } finally {
     await server.stop();
   }

@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AppFetch Logs</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --sidebar: #0f172a;
+      --surface: #1e293b;
+      --border: #263248;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a855f7;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      height: 100vh;
+    }
+
+    @media (max-width: 820px) {
+      .layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .sidebar {
+        max-height: 210px;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sidebar-head {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .back-link {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+    }
+    .back-link:hover { border-color: var(--primary); }
+
+    .sidebar-search {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+    }
+
+    .app-nav {
+      overflow-y: auto;
+      flex: 1;
+      padding: 6px;
+    }
+
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+      font-family: inherit;
+    }
+    .nav-item:hover { background: rgba(59, 130, 246, 0.08); }
+    .nav-item.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+
+    .nav-name {
+      font-size: 0.86rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.appfetch { background: var(--success); }
+    .dot.cli { background: var(--purple); }
+    .dot.appstore { background: var(--warn); }
+    .dot.crashed { background: var(--danger); }
+    .dot.live {
+      background: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.35);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .topbar {
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .app-heading {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 200px;
+    }
+
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-heading h1 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .app-subline {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .badge.appfetch { background: rgba(34, 197, 94, 0.16); border-color: var(--success); color: #86efac; }
+    .badge.cli { background: rgba(168, 85, 247, 0.16); border-color: var(--purple); color: #d8b4fe; }
+    .badge.store { background: rgba(245, 158, 11, 0.16); border-color: var(--warn); color: #fcd34d; }
+    .badge.crashed { background: rgba(239, 68, 68, 0.18); border-color: var(--danger); color: #fca5a5; }
+    .badge.live { background: rgba(239, 68, 68, 0.22); border-color: var(--danger); color: #fecaca; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.12); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.success { background: var(--success); border-color: var(--success); color: #052e16; }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    button.active-toggle { border-color: var(--primary); color: #93c5fd; }
+
+    .banner {
+      padding: 10px 16px;
+      font-size: 0.84rem;
+      border-bottom: 1px solid var(--border);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .banner.warn { background: rgba(245, 158, 11, 0.12); color: #fcd34d; }
+    .banner.err { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+    .banner.info { background: rgba(59, 130, 246, 0.12); color: #93c5fd; }
+
+    .filterbar {
+      background: #0d1526;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filterbar input[type="text"], .filterbar select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.82rem;
+    }
+    .filterbar input[type="text"] { flex: 1; min-width: 180px; }
+
+    .terminal {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .log-row {
+      display: grid;
+      grid-template-columns: 44px 92px 62px 1fr;
+      gap: 8px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      align-items: baseline;
+    }
+    .log-row:hover { background: rgba(148, 163, 184, 0.08); }
+    .log-ln { color: #475569; text-align: right; user-select: none; }
+    .log-ts { color: #64748b; }
+    .log-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-align: center;
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+    .log-tag.stdout, .log-tag.info { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+    .log-tag.stderr, .log-tag.error { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .log-tag.system { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+    .log-tag.success { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .log-msg { white-space: pre-wrap; word-break: break-word; }
+    .log-row.stream-stderr .log-msg, .log-row.stream-error .log-msg { color: #fca5a5; }
+    .log-row.stream-system .log-msg { color: #d8b4fe; }
+    .log-row.stream-success .log-msg { color: #86efac; }
+    mark { background: #facc15; color: #0f172a; border-radius: 2px; padding: 0 2px; }
+
+    .empty-log {
+      color: var(--muted);
+      text-align: center;
+      padding: 40px 20px;
+      font-family: var(--sans);
+      font-size: 0.92rem;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="sidebar-top">
+          <a href="/" id="backLink" class="back-link"></a>
+          <span id="streamStatusBadge" class="badge"></span>
+        </div>
+        <input id="sidebarSearch" class="sidebar-search" type="text">
+      </div>
+      <div id="appNav" class="app-nav"></div>
+    </aside>
+
+    <section class="main">
+      <header class="topbar">
+        <div class="app-heading">
+          <div class="title-row">
+            <h1 id="appTitle">...</h1>
+            <span id="originBadge" class="badge hidden"></span>
+            <span id="stateBadge" class="badge hidden"></span>
+            <span id="usageBadge" class="badge hidden"></span>
+            <span id="liveBadge" class="badge live hidden">LIVE</span>
+          </div>
+          <div id="appSubline" class="app-subline"></div>
+        </div>
+
+        <div class="actions">
+          <button id="startDebugBtn" type="button" class="primary hidden"></button>
+          <button id="stopDebugBtn" type="button" class="danger hidden"></button>
+          <button id="stopReinstallBtn" type="button" class="success hidden"></button>
+          <button id="restartAppBtn" type="button"></button>
+          <button id="refreshDetailsBtn" type="button"></button>
+        </div>
+      </header>
+
+      <div id="crashBanner" class="banner err hidden"></div>
+      <div id="storeNoticeBanner" class="banner warn hidden"></div>
+      <div id="debugNoticeBanner" class="banner info hidden"></div>
+
+      <div class="filterbar">
+        <input id="logSearchInput" type="text">
+        <select id="streamFilter">
+          <option value="all" id="optAll"></option>
+          <option value="stdout" id="optStdout"></option>
+          <option value="stderr" id="optStderr"></option>
+          <option value="system" id="optSystem"></option>
+        </select>
+        <button id="autoScrollBtn" type="button" class="active-toggle"></button>
+        <button id="pauseBtn" type="button"></button>
+        <button id="copyLogsBtn" type="button"></button>
+        <button id="downloadLogsBtn" type="button"></button>
+        <button id="clearAppLogsBtn" type="button"></button>
+      </div>
+
+      <div id="terminal" class="terminal"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        lang: localStorage.getItem('appfetch_lang') || (navigator.language || 'en').slice(0, 2).toLowerCase(),
+        translations: {},
+        token: sessionStorage.getItem('appfetch_token') || '',
+        appId: '',
+        snapshot: null,
+        details: null,
+        logs: [],
+        lastLogId: 0,
+        search: '',
+        sidebarQuery: '',
+        streamFilter: 'all',
+        autoScroll: true,
+        paused: false,
+        eventSource: null,
+        pollTimer: null,
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function getInitialAppId() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('app')) return params.get('app');
+        const m = window.location.pathname.match(/^\/logs\/(.+)$/);
+        return m ? decodeURIComponent(m[1]) : '';
+      }
+
+      function t(key, params) {
+        const parts = key.split('.');
+        let cur = state.translations;
+        for (const p of parts) {
+          if (cur && typeof cur === 'object' && p in cur) cur = cur[p];
+          else return key;
+        }
+        let s = typeof cur === 'string' ? cur : key;
+        if (params) {
+          s = s.replace(/__([a-zA-Z0-9_]+)__/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+        }
+        return s;
+      }
+
+      async function apiFetch(url, options) {
+        const opts = Object.assign({ headers: {} }, options || {});
+        if (state.token) opts.headers['Authorization'] = 'Bearer ' + state.token;
+        if (opts.body && typeof opts.body !== 'string') {
+          opts.headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(opts.body);
+        }
+        const res = await fetch(url, opts);
+        if (res.status === 401) {
+          window.location.href = '/';
+          throw new Error('Unauthorized');
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        return data;
+      }
+
+      function originInfo(originType) {
+        if (originType === 'appfetch') return { cls: 'appfetch', text: t('webui.origins.appfetch') };
+        if (originType === 'cli') return { cls: 'cli', text: t('webui.origins.cli') };
+        if (originType === 'appstore_test') return { cls: 'store', text: t('webui.origins.appstoreTest') };
+        return { cls: 'store', text: t('webui.origins.appstore') };
+      }
+
+      function renderStaticText() {
+        document.title = t('webui.logViewer.pageTitle');
+        el('backLink').textContent = '← ' + t('webui.logViewer.backToAppFetch');
+        el('sidebarSearch').placeholder = t('webui.logViewer.sidebarSearch');
+        el('logSearchInput').placeholder = t('webui.logViewer.filterPlaceholder');
+        el('optAll').textContent = t('webui.logViewer.streamAll');
+        el('optStdout').textContent = 'stdout';
+        el('optStderr').textContent = 'stderr';
+        el('optSystem').textContent = 'system';
+        el('startDebugBtn').textContent = t('webui.logViewer.startLiveBtn');
+        el('stopDebugBtn').textContent = t('webui.logViewer.stopLiveBtn');
+        el('stopReinstallBtn').textContent = t('webui.logViewer.stopReinstallBtn');
+        el('restartAppBtn').textContent = t('webui.logViewer.restartBtn');
+        el('refreshDetailsBtn').textContent = t('webui.logViewer.refreshBtn');
+        el('autoScrollBtn').textContent = t('webui.logViewer.autoScroll');
+        el('pauseBtn').textContent = state.paused ? t('webui.logViewer.resume') : t('webui.logViewer.pause');
+        el('copyLogsBtn').textContent = t('common.copy');
+        el('downloadLogsBtn').textContent = t('webui.logViewer.downloadBtn');
+        el('clearAppLogsBtn').textContent = t('webui.actions.clearLogs');
+      }
+
+      function renderSidebar() {
+        const nav = el('appNav');
+        nav.innerHTML = '';
+        const list = (state.snapshot && state.snapshot.homeyInstalledApps) || [];
+        const q = state.sidebarQuery.trim().toLowerCase();
+        const filtered = q
+          ? list.filter((a) => (a.name || '').toLowerCase().includes(q) || (a.id || '').toLowerCase().includes(q))
+          : list;
+
+        for (const app of filtered) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'nav-item' + (app.id === state.appId ? ' active' : '');
+
+          const left = document.createElement('div');
+          left.style.minWidth = '0';
+          left.style.flex = '1';
+          const n = document.createElement('div');
+          n.className = 'nav-name';
+          n.textContent = app.name || app.id;
+          const s = document.createElement('div');
+          s.className = 'nav-sub';
+          s.textContent = app.id + (app.installedVersion ? ' · v' + app.installedVersion : '');
+          left.appendChild(n);
+          left.appendChild(s);
+
+          const dot = document.createElement('span');
+          const isLive = state.snapshot && state.snapshot.activeDebugAppId === app.id;
+          dot.className = 'dot ' + (isLive ? 'live' : (app.state === 'crashed' ? 'crashed' : (app.originType === 'appfetch' ? 'appfetch' : (app.originType === 'cli' ? 'cli' : 'appstore'))));
+
+          btn.appendChild(left);
+          btn.appendChild(dot);
+          btn.addEventListener('click', () => selectApp(app.id));
+          nav.appendChild(btn);
+        }
+      }
+
+      function formatUsage(usage) {
+        if (!usage || typeof usage !== 'object') return '';
+        const parts = [];
+        if (typeof usage.cpu === 'number') parts.push('CPU ' + usage.cpu.toFixed(1) + '%');
+        const memBytes = usage.mem || usage.memory || (usage.rss ? usage.rss : null);
+        if (typeof memBytes === 'number' && memBytes > 0) {
+          const mb = memBytes > 100000 ? (memBytes / (1024 * 1024)) : memBytes;
+          parts.push('RAM ' + mb.toFixed(1) + ' MB');
+        }
+        return parts.join(' · ');
+      }
+
+      function renderDetails() {
+        const d = state.details;
+        if (!d) return;
+
+        el('appTitle').textContent = d.name || d.id;
+        el('appSubline').textContent = d.id + (d.version ? ' · v' + d.version : '') + (d.repo ? ' · ' + d.repo + (d.ref ? ' (' + d.ref + ')' : '') : '');
+
+        const orig = originInfo(d.originType);
+        el('originBadge').className = 'badge ' + orig.cls;
+        el('originBadge').textContent = orig.text;
+        el('originBadge').classList.remove('hidden');
+
+        el('stateBadge').className = 'badge' + (d.state === 'crashed' ? ' crashed' : (d.state === 'running' ? ' appfetch' : ''));
+        el('stateBadge').textContent = d.state || 'unknown';
+        el('stateBadge').classList.remove('hidden');
+
+        const usageStr = formatUsage(d.usage);
+        if (usageStr) {
+          el('usageBadge').textContent = usageStr;
+          el('usageBadge').classList.remove('hidden');
+        } else {
+          el('usageBadge').classList.add('hidden');
+        }
+
+        const isLive = Boolean(d.debugActive);
+        el('liveBadge').classList.toggle('hidden', !isLive);
+        el('startDebugBtn').classList.toggle('hidden', !d.canLiveDebug || isLive);
+        el('stopDebugBtn').classList.toggle('hidden', !isLive);
+        el('stopReinstallBtn').classList.toggle('hidden', !isLive);
+
+        if (d.crashedMessage) {
+          el('crashBanner').textContent = t('webui.logViewer.crashPrefix', { message: d.crashedMessage });
+          el('crashBanner').classList.remove('hidden');
+        } else {
+          el('crashBanner').classList.add('hidden');
+        }
+
+        if (!d.canLiveDebug) {
+          el('storeNoticeBanner').textContent = d.originType === 'appstore' || d.originType === 'appstore_test'
+            ? t('webui.logViewer.storeNoLiveLogs')
+            : t('webui.logViewer.noRepoLiveLogs');
+          el('storeNoticeBanner').classList.remove('hidden');
+        } else {
+          el('storeNoticeBanner').classList.add('hidden');
+        }
+
+        if (isLive) {
+          el('debugNoticeBanner').textContent = t('webui.logViewer.liveDebugNotice');
+          el('debugNoticeBanner').classList.remove('hidden');
+        } else {
+          el('debugNoticeBanner').classList.add('hidden');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function highlightText(msg, query) {
+        if (!query) return escapeHtml(msg);
+        const safeQ = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return escapeHtml(msg).replace(new RegExp(safeQ, 'gi'), (m) => '<mark>' + m + '</mark>');
+      }
+
+      function renderLogs() {
+        const term = el('terminal');
+        const q = state.search.trim().toLowerCase();
+        const filtered = state.logs.filter((entry) => {
+          if (state.streamFilter !== 'all') {
+            if (state.streamFilter === 'stderr' && entry.stream !== 'stderr' && entry.stream !== 'error') return false;
+            if (state.streamFilter === 'stdout' && entry.stream !== 'stdout' && entry.stream !== 'info' && entry.stream !== 'success') return false;
+            if (state.streamFilter === 'system' && entry.stream !== 'system') return false;
+          }
+          if (q && !(entry.message || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        term.innerHTML = '';
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-log';
+          empty.textContent = t('webui.logViewer.empty');
+          term.appendChild(empty);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        filtered.forEach((entry, idx) => {
+          const row = document.createElement('div');
+          row.className = 'log-row stream-' + (entry.stream || 'stdout');
+
+          const ln = document.createElement('span');
+          ln.className = 'log-ln';
+          ln.textContent = String(idx + 1);
+
+          const ts = document.createElement('span');
+          ts.className = 'log-ts';
+          const d = new Date(entry.timestamp);
+          ts.textContent = isNaN(d.getTime()) ? '' : d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+
+          const tag = document.createElement('span');
+          tag.className = 'log-tag ' + (entry.stream || 'stdout');
+          tag.textContent = entry.stream || 'stdout';
+
+          const msg = document.createElement('span');
+          msg.className = 'log-msg';
+          msg.innerHTML = highlightText(entry.message || '', state.search.trim());
+
+          row.appendChild(ln);
+          row.appendChild(ts);
+          row.appendChild(tag);
+          row.appendChild(msg);
+          frag.appendChild(row);
+        });
+
+        term.appendChild(frag);
+        if (state.autoScroll && !state.paused) {
+          term.scrollTop = term.scrollHeight;
+        }
+      }
+
+      function disconnectStream() {
+        if (state.eventSource) {
+          state.eventSource.close();
+          state.eventSource = null;
+        }
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+
+      function connectAppLogStream(appId) {
+        disconnectStream();
+        if (!appId) return;
+        const url = '/api/apps/' + encodeURIComponent(appId) + '/logs?stream=1'
+          + (state.token ? '&token=' + encodeURIComponent(state.token) : '');
+        try {
+          const es = new EventSource(url);
+          state.eventSource = es;
+          es.addEventListener('open', () => {
+            el('streamStatusBadge').textContent = t('webui.logStream.connected');
+          });
+          es.addEventListener('init', (ev) => {
+            const payload = JSON.parse(ev.data);
+            state.logs = payload.logs || [];
+            if (state.logs.length) state.lastLogId = state.logs[state.logs.length - 1].id;
+            if (state.details) {
+              state.details.debugActive = Boolean(payload.active);
+              renderDetails();
+            }
+            renderLogs();
+          });
+          es.addEventListener('log', (ev) => {
+            const entry = JSON.parse(ev.data);
+            state.logs.push(entry);
+            if (state.logs.length > 600) state.logs.shift();
+            state.lastLogId = entry.id;
+            if (!state.paused) renderLogs();
+          });
+          es.addEventListener('clear', () => {
+            state.logs = [];
+            renderLogs();
+          });
+          es.addEventListener('debug_state', (ev) => {
+            const payload = JSON.parse(ev.data);
+            if (state.details) {
+              state.details.debugActive = Boolean(payload.active);
+              renderDetails();
+            }
+            if (state.snapshot) {
+              state.snapshot.activeDebugAppId = payload.active ? payload.appId : null;
+              renderSidebar();
+            }
+          });
+          es.addEventListener('error', () => {
+            es.close();
+            state.eventSource = null;
+            el('streamStatusBadge').textContent = t('webui.logStream.polling');
+            state.pollTimer = setInterval(async () => {
+              try {
+                const data = await apiFetch('/api/apps/' + encodeURIComponent(appId) + '/logs?since=' + state.lastLogId);
+                if (Array.isArray(data.logs) && data.logs.length) {
+                  state.logs.push(...data.logs);
+                  if (state.logs.length > 600) state.logs = state.logs.slice(-600);
+                  state.lastLogId = state.logs[state.logs.length - 1].id;
+                  if (!state.paused) renderLogs();
+                }
+              } catch (_) {}
+            }, 2500);
+          });
+        } catch (_) {}
+      }
+
+      async function loadDetails(appId) {
+        if (!appId) return;
+        state.details = await apiFetch('/api/apps/' + encodeURIComponent(appId) + '/details');
+        renderDetails();
+      }
+
+      async function selectApp(appId) {
+        state.appId = appId;
+        state.logs = [];
+        state.lastLogId = 0;
+        window.history.replaceState(null, '', '/logs/' + encodeURIComponent(appId));
+        renderSidebar();
+        renderLogs();
+        connectAppLogStream(appId);
+        await loadDetails(appId).catch(() => {});
+      }
+
+      el('sidebarSearch').addEventListener('input', (ev) => {
+        state.sidebarQuery = ev.target.value;
+        renderSidebar();
+      });
+
+      el('logSearchInput').addEventListener('input', (ev) => {
+        state.search = ev.target.value;
+        renderLogs();
+      });
+
+      el('streamFilter').addEventListener('change', (ev) => {
+        state.streamFilter = ev.target.value;
+        renderLogs();
+      });
+
+      el('autoScrollBtn').addEventListener('click', () => {
+        state.autoScroll = !state.autoScroll;
+        el('autoScrollBtn').classList.toggle('active-toggle', state.autoScroll);
+        if (state.autoScroll) renderLogs();
+      });
+
+      el('pauseBtn').addEventListener('click', () => {
+        state.paused = !state.paused;
+        el('pauseBtn').classList.toggle('active-toggle', state.paused);
+        el('pauseBtn').textContent = state.paused ? t('webui.logViewer.resume') : t('webui.logViewer.pause');
+        if (!state.paused) renderLogs();
+      });
+
+      el('copyLogsBtn').addEventListener('click', () => {
+        const text = state.logs.map((l) => '[' + l.timestamp + '] [' + l.stream + '] ' + l.message).join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        el('copyLogsBtn').textContent = t('common.copied');
+        setTimeout(() => { el('copyLogsBtn').textContent = t('common.copy'); }, 2000);
+      });
+
+      el('downloadLogsBtn').addEventListener('click', () => {
+        const text = state.logs.map((l) => '[' + l.timestamp + '] [' + l.stream + '] ' + l.message).join('\n') + '\n';
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (state.appId || 'app') + '-' + new Date().toISOString().slice(0, 10) + '.log';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      el('clearAppLogsBtn').addEventListener('click', async () => {
+        if (!state.appId) return;
+        await apiFetch('/api/apps/' + encodeURIComponent(state.appId) + '/logs/clear', { method: 'POST', body: {} }).catch(() => {});
+        state.logs = [];
+        renderLogs();
+      });
+
+      el('startDebugBtn').addEventListener('click', async () => {
+        if (!state.appId) return;
+        if (!window.confirm(t('webui.logViewer.confirmStartLive'))) return;
+        el('startDebugBtn').disabled = true;
+        try {
+          await apiFetch('/api/apps/' + encodeURIComponent(state.appId) + '/debug/start', { method: 'POST', body: {} });
+          await loadDetails(state.appId);
+        } catch (err) {
+          window.alert(err.message);
+        } finally {
+          el('startDebugBtn').disabled = false;
+        }
+      });
+
+      el('stopDebugBtn').addEventListener('click', async () => {
+        el('stopDebugBtn').disabled = true;
+        try {
+          await apiFetch('/api/apps/' + encodeURIComponent(state.appId) + '/debug/stop', { method: 'POST', body: { reinstall: false } });
+          await loadDetails(state.appId);
+        } catch (err) {
+          window.alert(err.message);
+        } finally {
+          el('stopDebugBtn').disabled = false;
+        }
+      });
+
+      el('stopReinstallBtn').addEventListener('click', async () => {
+        el('stopReinstallBtn').disabled = true;
+        try {
+          await apiFetch('/api/apps/' + encodeURIComponent(state.appId) + '/debug/stop', { method: 'POST', body: { reinstall: true } });
+          await loadDetails(state.appId);
+        } catch (err) {
+          window.alert(err.message);
+        } finally {
+          el('stopReinstallBtn').disabled = false;
+        }
+      });
+
+      el('restartAppBtn').addEventListener('click', async () => {
+        if (!state.appId) return;
+        el('restartAppBtn').disabled = true;
+        try {
+          await apiFetch('/api/apps/' + encodeURIComponent(state.appId) + '/restart', { method: 'POST', body: {} });
+          await loadDetails(state.appId);
+        } catch (err) {
+          window.alert(err.message);
+        } finally {
+          el('restartAppBtn').disabled = false;
+        }
+      });
+
+      el('refreshDetailsBtn').addEventListener('click', () => loadDetails(state.appId));
+
+      (async function init() {
+        const i18nRes = await fetch('/api/i18n/' + encodeURIComponent(state.lang));
+        const i18nData = await i18nRes.json();
+        state.lang = i18nData.lang;
+        state.translations = i18nData.translations || {};
+        renderStaticText();
+
+        state.snapshot = await apiFetch('/api/apps');
+        const initial = getInitialAppId()
+          || (state.snapshot.homeyInstalledApps && state.snapshot.homeyInstalledApps[0] && state.snapshot.homeyInstalledApps[0].id)
+          || '';
+        if (initial) {
+          await selectApp(initial);
+        } else {
+          renderSidebar();
+          renderLogs();
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

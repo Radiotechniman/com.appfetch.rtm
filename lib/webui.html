@@ -379,6 +379,80 @@
       font-family: var(--mono);
     }
 
+    .badge.origin-appfetch {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .badge.origin-cli {
+      background: var(--branch-bg);
+      border-color: var(--branch-border);
+      color: var(--branch-text);
+    }
+
+    .badge.origin-store {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .badge.state-crashed {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .badge.state-stopped {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: var(--muted);
+      color: var(--muted);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .pill-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .crash-note {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--danger);
+      font-family: var(--mono);
+      word-break: break-word;
+    }
+
+    .link-btn.live-btn {
+      border-color: var(--danger);
+      color: var(--danger);
+      font-weight: 700;
+    }
+
     .app-actions {
       display: flex;
       flex-wrap: wrap;
@@ -610,6 +684,15 @@
 
     <main>
       <section id="panelInstalled">
+        <div class="filter-bar">
+          <div class="filter-pills">
+            <button type="button" class="pill-btn active" data-origin="all" id="pillAll"></button>
+            <button type="button" class="pill-btn" data-origin="appfetch" id="pillAppFetch"></button>
+            <button type="button" class="pill-btn" data-origin="cli" id="pillCli"></button>
+            <button type="button" class="pill-btn" data-origin="appstore" id="pillStore"></button>
+          </div>
+          <button id="refreshHomeyAppsBtn" type="button"></button>
+        </div>
         <div id="installedList" class="app-list"></div>
       </section>
 
@@ -699,6 +782,7 @@
         token: sessionStorage.getItem('appfetch_token') || '',
         authRequired: false,
         activeTab: 'installed',
+        installedFilter: 'all',
         search: '',
         snapshot: null,
         logs: [],
@@ -794,6 +878,7 @@
 
         el('checkNowBtn').textContent = t('webui.actions.checkNow');
         el('refreshListBtn').textContent = t('webui.actions.refreshList');
+        el('refreshHomeyAppsBtn').textContent = t('webui.origins.refreshHomeyApps');
         el('searchInput').placeholder = t('webui.searchPlaceholder');
 
         el('tabBackup').textContent = t('webui.tabs.backup');
@@ -833,6 +918,13 @@
         }
       }
 
+      function originMeta(originType) {
+        if (originType === 'appfetch') return { cls: 'origin-appfetch', text: t('webui.origins.appfetch') };
+        if (originType === 'cli') return { cls: 'origin-cli', text: t('webui.origins.cli') };
+        if (originType === 'appstore_test') return { cls: 'origin-store', text: t('webui.origins.appstoreTest') };
+        return { cls: 'origin-store', text: t('webui.origins.appstore') };
+      }
+
       function filterApps(list) {
         const q = state.search.trim().toLowerCase();
         if (!q) return list;
@@ -840,10 +932,17 @@
           (a.name || '').toLowerCase().includes(q)
           || (a.id || '').toLowerCase().includes(q)
           || (a.repo || '').toLowerCase().includes(q)
+          || (a.author || '').toLowerCase().includes(q)
         );
       }
 
-      function buildAppCard(app, showRemove) {
+      function buildAppCard(app, options) {
+        const opts = typeof options === 'boolean'
+          ? { showRemove: options, isInstalledTab: false }
+          : (options || {});
+        const showRemove = Boolean(opts.showRemove);
+        const isInstalledTab = Boolean(opts.isInstalledTab);
+
         const card = document.createElement('div');
         card.className = 'app-card';
 
@@ -858,14 +957,52 @@
         nameEl.textContent = app.name;
         titleRow.appendChild(nameEl);
 
-        const srcBadge = document.createElement('span');
-        srcBadge.className = 'badge';
-        srcBadge.textContent = app.source === 'custom'
-          ? t('webui.badges.customSource')
-          : (app.source === 'default' ? t('webui.badges.defaultSource') : t('webui.badges.installed'));
-        titleRow.appendChild(srcBadge);
+        if (isInstalledTab) {
+          const orig = originMeta(app.originType || (app.managedByAppFetch ? 'appfetch' : 'appstore'));
+          const origBadge = document.createElement('span');
+          origBadge.className = 'badge ' + orig.cls;
+          origBadge.textContent = orig.text;
+          titleRow.appendChild(origBadge);
 
-        if (app.installed) {
+          if (app.state === 'crashed') {
+            const crashBadge = document.createElement('span');
+            crashBadge.className = 'badge state-crashed';
+            crashBadge.textContent = t('webui.origins.crashed');
+            titleRow.appendChild(crashBadge);
+          } else if (app.enabled === false) {
+            const disBadge = document.createElement('span');
+            disBadge.className = 'badge state-stopped';
+            disBadge.textContent = t('webui.origins.disabled');
+            titleRow.appendChild(disBadge);
+          } else if (app.state === 'stopped') {
+            const stopBadge = document.createElement('span');
+            stopBadge.className = 'badge state-stopped';
+            stopBadge.textContent = t('webui.origins.stopped');
+            titleRow.appendChild(stopBadge);
+          }
+        } else {
+          const srcBadge = document.createElement('span');
+          srcBadge.className = 'badge';
+          srcBadge.textContent = app.source === 'custom'
+            ? t('webui.badges.customSource')
+            : (app.source === 'default' ? t('webui.badges.defaultSource') : t('webui.badges.installed'));
+          titleRow.appendChild(srcBadge);
+
+          if (app.installedOnHomey && !app.installed && app.homeyOriginType) {
+            const orig = originMeta(app.homeyOriginType);
+            const onHomeyBadge = document.createElement('span');
+            onHomeyBadge.className = 'badge ' + orig.cls;
+            onHomeyBadge.textContent = t('webui.origins.alreadyOnHomey', {
+              origin: orig.text,
+              version: app.homeyVersion ? 'v' + app.homeyVersion : '',
+            }).replace(/\s+\)/, ')');
+            titleRow.appendChild(onHomeyBadge);
+          }
+        }
+
+        const hasRepo = isInstalledTab ? Boolean(app.hasRepo) : Boolean(app.repo);
+
+        if (app.installed && hasRepo && (app.managedByAppFetch !== false || !isInstalledTab)) {
           const stBadge = document.createElement('span');
           stBadge.className = 'badge ' + (app.updateAvailable ? 'update' : 'ok');
           stBadge.textContent = app.updateAvailable
@@ -895,7 +1032,7 @@
           titleRow.appendChild(refBadge);
         }
 
-        if (app.runNpmInstall) {
+        if (app.runNpmInstall && !isInstalledTab) {
           const npmBadge = document.createElement('span');
           npmBadge.className = 'badge';
           npmBadge.textContent = t('webui.badges.npmInstall');
@@ -906,7 +1043,7 @@
 
         const meta = document.createElement('div');
         meta.className = 'app-meta';
-        meta.textContent = app.id + ' · ' + app.repo;
+        meta.textContent = app.id + (app.repo ? ' · ' + app.repo : (app.author ? ' · ' + app.author : ''));
         info.appendChild(meta);
 
         if (app.description) {
@@ -916,6 +1053,13 @@
           info.appendChild(desc);
         }
 
+        if (app.crashedMessage) {
+          const crash = document.createElement('div');
+          crash.className = 'crash-note';
+          crash.textContent = t('webui.logViewer.crashPrefix', { message: app.crashedMessage });
+          info.appendChild(crash);
+        }
+
         const versions = document.createElement('div');
         versions.className = 'app-versions';
         if (app.installed) {
@@ -923,9 +1067,11 @@
           cur.textContent = t('webui.versions.current') + ': ' + (app.installedVersion || t('webui.versions.unknown'));
           versions.appendChild(cur);
         }
-        const lat = document.createElement('span');
-        lat.textContent = t('webui.versions.latest') + ': ' + (app.latestVersion || t('webui.versions.unknown'));
-        versions.appendChild(lat);
+        if (hasRepo) {
+          const lat = document.createElement('span');
+          lat.textContent = t('webui.versions.latest') + ': ' + (app.latestVersion || t('webui.versions.unknown'));
+          versions.appendChild(lat);
+        }
         if (app.ref) {
           const refEl = document.createElement('span');
           refEl.textContent = t('webui.versions.ref') + ': ' + app.ref;
@@ -941,6 +1087,18 @@
         const actions = document.createElement('div');
         actions.className = 'app-actions';
 
+        if (isInstalledTab || app.installed || app.installedOnHomey) {
+          const logLink = document.createElement('a');
+          logLink.className = 'link-btn' + (app.debugActive ? ' live-btn' : '');
+          logLink.href = '/logs/' + encodeURIComponent(app.id);
+          logLink.target = '_blank';
+          logLink.rel = 'noopener noreferrer';
+          logLink.textContent = app.debugActive
+            ? '● ' + t('webui.origins.liveLogging') + ' · ' + t('webui.actions.logs')
+            : t('webui.actions.logs');
+          actions.appendChild(logLink);
+        }
+
         if (app.releaseUrl) {
           const gh = document.createElement('a');
           gh.className = 'link-btn';
@@ -951,23 +1109,25 @@
           actions.appendChild(gh);
         }
 
-        const busy = Boolean(state.snapshot && state.snapshot.busy);
-        const installBtn = document.createElement('button');
-        installBtn.type = 'button';
-        installBtn.disabled = busy;
-        if (busy && state.snapshot.installingAppId === app.id) {
-          installBtn.textContent = t('webui.badges.busy');
-        } else if (app.updateAvailable) {
-          installBtn.className = 'primary';
-          installBtn.textContent = t('webui.actions.update');
-        } else if (app.installed) {
-          installBtn.textContent = t('webui.actions.reinstall');
-        } else {
-          installBtn.className = 'primary';
-          installBtn.textContent = t('webui.actions.install');
+        if (hasRepo) {
+          const busy = Boolean(state.snapshot && state.snapshot.busy);
+          const installBtn = document.createElement('button');
+          installBtn.type = 'button';
+          installBtn.disabled = busy;
+          if (busy && state.snapshot.installingAppId === app.id) {
+            installBtn.textContent = t('webui.badges.busy');
+          } else if (app.updateAvailable) {
+            installBtn.className = 'primary';
+            installBtn.textContent = t('webui.actions.update');
+          } else if (app.installed && (!isInstalledTab || app.managedByAppFetch)) {
+            installBtn.textContent = t('webui.actions.reinstall');
+          } else {
+            installBtn.className = 'primary';
+            installBtn.textContent = t('webui.actions.install');
+          }
+          installBtn.addEventListener('click', () => handleInstall(app));
+          actions.appendChild(installBtn);
         }
-        installBtn.addEventListener('click', () => handleInstall(app));
-        actions.appendChild(installBtn);
 
         if (showRemove) {
           const rmBtn = document.createElement('button');
@@ -983,7 +1143,7 @@
         return card;
       }
 
-      function renderList(containerId, items, emptyKey, showRemove) {
+      function renderList(containerId, items, emptyKey, options) {
         const container = el(containerId);
         container.innerHTML = '';
         const filtered = filterApps(items || []);
@@ -995,7 +1155,7 @@
           return;
         }
         for (const app of filtered) {
-          container.appendChild(buildAppCard(app, showRemove));
+          container.appendChild(buildAppCard(app, options));
         }
       }
 
@@ -1026,18 +1186,39 @@
         el('statReposValue').textContent = String(snap.stats.reposCount);
         el('statLastCheckValue').textContent = snap.stats.lastCheck || t('common.never');
 
-        el('tabInstalled').textContent = t('webui.tabs.installed', { count: snap.installedApps.length });
+        const allHomeyInstalled = snap.homeyInstalledApps || snap.installedApps || [];
+        const appFetchCount = allHomeyInstalled.filter((a) => a.originType === 'appfetch').length;
+        const cliCount = allHomeyInstalled.filter((a) => a.originType === 'cli').length;
+        const storeCount = allHomeyInstalled.filter((a) => a.originType === 'appstore' || a.originType === 'appstore_test').length;
+
+        el('tabInstalled').textContent = t('webui.tabs.installed', { count: allHomeyInstalled.length });
         el('tabDefault').textContent = t('webui.tabs.default', { count: snap.defaultApps.length });
         el('tabCustom').textContent = t('webui.tabs.custom', { count: snap.customApps.length });
+
+        el('pillAll').textContent = t('webui.origins.filterAll', { count: allHomeyInstalled.length });
+        el('pillAppFetch').textContent = t('webui.origins.filterAppFetch', { count: appFetchCount });
+        el('pillCli').textContent = t('webui.origins.filterCli', { count: cliCount });
+        el('pillStore').textContent = t('webui.origins.filterStore', { count: storeCount });
+        document.querySelectorAll('.pill-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.origin === state.installedFilter);
+        });
+
+        const visibleInstalled = allHomeyInstalled.filter((a) => {
+          if (state.installedFilter === 'all') return true;
+          if (state.installedFilter === 'appstore') {
+            return a.originType === 'appstore' || a.originType === 'appstore_test';
+          }
+          return a.originType === state.installedFilter;
+        });
 
         const updateAllBtn = el('updateAllBtn');
         updateAllBtn.textContent = t('webui.actions.updateAll', { count: snap.stats.updatesAvailable });
         updateAllBtn.classList.toggle('hidden', snap.stats.updatesAvailable === 0);
         updateAllBtn.disabled = Boolean(snap.busy);
 
-        renderList('installedList', snap.installedApps, 'webui.empty.installed', false);
-        renderList('defaultList', snap.defaultApps, 'webui.empty.default', false);
-        renderList('customList', snap.customApps, 'webui.empty.custom', true);
+        renderList('installedList', visibleInstalled, 'webui.empty.installed', { showRemove: false, isInstalledTab: true });
+        renderList('defaultList', snap.defaultApps, 'webui.empty.default', { showRemove: false, isInstalledTab: false });
+        renderList('customList', snap.customApps, 'webui.empty.custom', { showRemove: true, isInstalledTab: false });
       }
 
       function renderLogs() {
@@ -1231,6 +1412,27 @@
 
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('.pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.installedFilter = btn.dataset.origin || 'all';
+          renderSnapshot();
+        });
+      });
+
+      el('refreshHomeyAppsBtn').addEventListener('click', async () => {
+        el('refreshHomeyAppsBtn').disabled = true;
+        try {
+          const res = await apiFetch('/api/homey-apps/refresh', { method: 'POST', body: {} });
+          state.snapshot = res.snapshot;
+          renderSnapshot();
+          showToast(t('webui.origins.homeyAppsRefreshed'), 'success');
+        } catch (err) {
+          showToast(t('webui.toasts.errorPrefix', { message: err.message }), 'error');
+        } finally {
+          el('refreshHomeyAppsBtn').disabled = false;
+        }
       });
 
       el('searchInput').addEventListener('input', (ev) => {
